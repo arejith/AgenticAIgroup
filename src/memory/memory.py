@@ -31,7 +31,7 @@ def initialize_database():
             )
         }
 
-        # adding new columns 
+        # adding new columns
         new_columns = {
             "scope" : "TEXT NOT NULL DEFAULT 'private'",
             "created_by" : "TEXT NOT NULL DEFAULT 'research_agent'",
@@ -47,13 +47,13 @@ def initialize_database():
                         f"ADD COLUMN {column} {definition}"
                     )
 
-        ### for simulation the users 
+        ### for simulation the users
         connection.execute("""
             CREATE TABLE IF NOT EXISTS users(
             user_id TEXT PRIMARY KEY,
             display_name TEXT NOT NULL,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP)
-            """ 
+            """
         )
 
         connection.execute(
@@ -71,7 +71,7 @@ def initialize_database():
             """
         )
 
-        ### human appproval history 
+        ### human appproval history
         connection.execute (
             """
             CREATE TABLE IF NOT EXISTS sharing_approvals(
@@ -91,10 +91,33 @@ def initialize_database():
             """
         )
 
+        # Approved research artifacts
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS research_artifacts (
+                artifact_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                task_id TEXT UNIQUE,
+                research_topic TEXT NOT NULL,
+                content TEXT NOT NULL,
+                approved_by TEXT NOT NULL,
+                approved_at TEXT NOT NULL,
+
+                CHECK (approved_by = user_id),
+
+                FOREIGN KEY(user_id)
+                    REFERENCES users(user_id),
+
+                FOREIGN KEY(approved_by)
+                    REFERENCES users(user_id)
+            )
+            """
+        )
+
         connection.commit()
 
 def register_demo_user():
-    ### this is just for simulation of two users 
+    ### this is just for simulation of two users
     demo_users = [
         ("student_01", "Student 01"),
         ("student_02","Student 02")
@@ -132,7 +155,7 @@ def validate_user(user_id):
             WHERE user_id = ?
             """,
             (user_id,)
-        
+
             ).fetchone()
 
         if user is None:
@@ -154,6 +177,11 @@ def add_memory(user_id:str,
     # validation part
     validate_user(user_id)
     validate_agent(agent_name)
+    if category.strip().casefold() == "approved research paper":
+        raise PermissionError(
+            "Approved research outlines must be stored "
+            "in the research artifact repository"
+        )
 
     memory_id = str(uuid4())
     created_at = datetime.now(timezone.utc).isoformat()
@@ -219,11 +247,11 @@ def get_memory(user_id:str,
             (target_user_id,)
         )
 
-        memories = [dict(row) for row in cursor.fetchall()]    
+        memories = [dict(row) for row in cursor.fetchall()]
     return memories
 
-def update_memory(user_id: str, 
-                  category: str, 
+def update_memory(user_id: str,
+                  category: str,
                   new_text: str,
                   agent_name :str ="research_agent",
                   target_user_id: str | None = None
@@ -231,13 +259,18 @@ def update_memory(user_id: str,
 
     validate_user(user_id)
     validate_agent(agent_name)
+    if category.strip().casefold() == "approved research paper":
+        raise PermissionError(
+            "Approved research outlines must be stored "
+            "in the research artifact repository"
+        )
 
     if target_user_id is None:
         target_user_id = user_id
 
     if target_user_id != user_id:
         raise PermissionError("Cannot update another users private memory")
-    
+
     new_memory_id = str(uuid4())
     created_at = datetime.now(timezone.utc).isoformat()
 
@@ -400,7 +433,7 @@ def decide_shared_memory(
 
         if memory is None:
             raise ValueError("Shared memory not found")
-        
+
         if memory["user_id"] != user_id:
             raise PermissionError("Only the memory owner could approve sharing")
 
@@ -457,6 +490,30 @@ def decide_shared_memory(
         )
 
     return new_status
+
+def get_owned_shared_memories(user_id: str):
+
+    validate_user(user_id)
+
+    with memory_db() as connection:
+
+        cursor = connection.execute(
+            """
+            SELECT *
+            FROM memories
+            WHERE user_id = ?
+            AND scope = 'shared'
+            ORDER BY created_at DESC
+            """,
+            (user_id,)
+        )
+
+        memories = [
+            dict(row)
+            for row in cursor.fetchall()
+        ]
+
+    return memories
 
 
 def get_shared_memories(

@@ -4,13 +4,14 @@ from pprint import pprint
 
 from langgraph.types import Command
 
-from src.workflows.graph import app
+from .agents.coordinator.workflow import coordinator_app as app
 
 from src.memory.memory import (
     initialize_database,
     register_demo_user,
     validate_user
 )
+from src.memory.management import manage_private_memory,manage_shared_memory,view_research_artifacts
 
 
 def select_user():
@@ -135,7 +136,6 @@ def execute_research(user_id, research_topic):
     initial_state = {
         "user_id": user_id,
         "task_id": task_id,
-        "input_type": "research_topic",
         "research_topic": research_topic,
         "workflow_status": "running",
         "error": None
@@ -291,46 +291,90 @@ def display_result(result):
         print(result["draft_outline"])
 
 
+
 def main():
 
     initialize_database()
-
     register_demo_user()
 
     print("\n" + "=" * 60)
     print("AGENTIC ACADEMIC RESEARCH ASSISTANT")
     print("=" * 60)
 
+    user_id = select_user()
+
+    if user_id is None:
+        print("Application closed.")
+        return
+
     while True:
 
-        user_id = select_user()
+        print("\n========== MAIN MENU ==========")
+        print(f"Current user: {user_id}")
 
-        if user_id is None:
+        print("1. Start research task")
+        print("2. Manage private memory")
+        print("3. Manage shared memory")
+        print("4. Switch user")
+        print("5. View approved research")
+        print("0. Exit")
 
-            print("Application closed.")
-            break
-
-        research_topic = input(
-            "\nEnter your research topic: "
-        ).strip()
-
-        if not research_topic:
-
-            print("Research topic cannot be empty.")
-            continue
+        choice = input("\nSelect an option: ").strip()
 
         try:
 
-            result = execute_research(
-                user_id,
-                research_topic
-            )
+            if choice == "1":
 
-            display_result(result)
+                research_topic = input(
+                    "\nEnter your research topic: "
+                ).strip()
+
+                if not research_topic:
+
+                    print("Research topic cannot be empty.")
+                    continue
+
+                result = execute_research(
+                    user_id,
+                    research_topic
+                )
+
+                display_result(result)
+
+            elif choice == "2":
+
+                manage_private_memory(user_id)
+
+            elif choice == "3":
+
+                manage_shared_memory(user_id)
+
+            elif choice == "4":
+
+                selected_user = select_user()
+
+                if selected_user is None:
+
+                    print("Application closed.")
+                    break
+                user_id = selected_user
+
+            elif choice == "5":
+                view_research_artifacts(user_id)
+
+
+            elif choice == "0":
+
+                print("Application closed.")
+                break
+
+            else:
+
+                print("Invalid selection.")
 
         except KeyboardInterrupt:
 
-            print("\nResearch execution interrupted.")
+            print("\nOperation interrupted.")
             break
 
         except Exception as e:
@@ -339,25 +383,6 @@ def main():
                 f"\nApplication error: "
                 f"{type(e).__name__}: {e}"
             )
-
-        print("\n" + "=" * 60)
-        print("Start another research task?")
-        print("1. Yes")
-        print("2. Exit")
-
-        while True:
-
-            choice = input("Selection: ").strip()
-
-            if choice in {"1", "2"}:
-                break
-
-            print("Invalid selection.")
-
-        if choice == "2":
-
-            print("Application closed.")
-            break
 
 
 if __name__ == "__main__":
