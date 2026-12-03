@@ -70,7 +70,7 @@ def agent_handoff_node(state: ResearchState):
                 f"Agent handoff failed: "
                 f"{type(e).__name__}: {e}"
             )
-        }    
+        }
 
 def accept_handoff_node(state: ResearchState):
 

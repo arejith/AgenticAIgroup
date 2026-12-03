@@ -81,14 +81,12 @@ class ResearchState (TypedDict,total=False):
     # user and task information
     user_id: str
     task_id: str
-    input_type: str
 
-    # Research Input 
+    # Research Input
     research_topic : str
     paper_text: str
-    normalized_text: str
 
-    # Reasearch planning 
+    # Reasearch planning
     search_queries : list[str]
     # Academic paper retrieval
     retrieved_papers : list[dict]
@@ -101,7 +99,7 @@ class ResearchState (TypedDict,total=False):
     extracted_data: dict
     extracted_papers: list[dict]
 
-    # private memory 
+    # private memory
     user_preferences: dict
     private_memories: list[dict]
 
@@ -112,7 +110,7 @@ class ResearchState (TypedDict,total=False):
     sharing_approval_status : str
     shared_memory_count: int
     relevant_shared_papers: list[dict]
-    
+
     # Agent collaboration
     handoff_id : str
 
@@ -129,5 +127,5 @@ class ResearchState (TypedDict,total=False):
     workflow_status : str
     error: str|None
 
-    # persistent storage 
+    # persistent storage
     saved_memory_id:str

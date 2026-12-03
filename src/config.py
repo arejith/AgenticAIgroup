@@ -2,7 +2,7 @@
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from src.workflows.states import (
-    ResearchPlanSchema,ResearchState,ExtractionSchema,PaperEvaluationSchema
+    ResearchPlanSchema,ExtractionSchema,PaperEvaluationSchema
 )
 import os
 

@@ -1,5 +1,7 @@
 from .states import ResearchState
-from src.memory.memory import validate_user,add_memory
+
+from src.memory.memory import validate_user
+from src.memory.artifacts import save_research_artifact
 
 
 def save_outline_node(state: ResearchState):
@@ -19,6 +21,9 @@ def save_outline_node(state: ResearchState):
     user_id = state.get("user_id", "")
     approval_status = state.get("approval_status")
     draft_outline = state.get("draft_outline", "")
+
+    task_id = state.get("task_id", "")
+    research_topic = state.get("research_topic", "")
 
     try:
 
@@ -44,19 +49,22 @@ def save_outline_node(state: ResearchState):
 
             raise ValueError("Research outline unavailable")
 
-        # 6. Save outline to private memory
+        # 6. Save approved research to artifact repository
 
-        memory_id = add_memory(
+        artifact_id = save_research_artifact(
             user_id=user_id,
-            category="approved research paper",
-            text=draft_outline
+            task_id=task_id,
+            research_topic=research_topic,
+            content=draft_outline,
+            approval_status=approval_status,
+            actor="persistence_workflow"
         )
 
-        print("[Synthesis Agent] Research outline saved")
-        print(f"Memory ID: {memory_id}")
+        print("[Persistence] Research outline saved")
+        print(f"Artifact ID: {artifact_id}")
 
         return {
-            "saved_memory_id": memory_id,
+            "saved_memory_id": artifact_id,
             "workflow_status": "completed",
             "error": None
         }
@@ -71,4 +79,3 @@ def save_outline_node(state: ResearchState):
                 f"{type(e).__name__}: {e}"
             )
         }
-

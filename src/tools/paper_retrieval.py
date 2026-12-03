@@ -222,7 +222,7 @@ def retrieve_papers(
     xml_data = _request_with_retry(
     request,
     timeout=30
-        )   
+        )
 
 
     # Parse XML response

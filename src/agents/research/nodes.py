@@ -1,12 +1,11 @@
 from src.workflows.states import ResearchState
 from src.config import planning_llm, evaluation_llm, structured_llm
-from src.tools.paper_retrieval import retrieve_papers 
 from src.memory.memory import propose_shared_memory
+from src.mcp.client import mcp_search_papers
+import asyncio
 import json
 
-
 RELEVANCE_THRESHOLD = 0.7
-
 
 def research_planning_node(state: ResearchState):
     research_topic = state.get("research_topic","").strip()
@@ -56,7 +55,7 @@ def research_planning_node(state: ResearchState):
             seen_queries.add(normalized_query)
             search_queries.append(query)
 
-           
+
         if not search_queries:
             return {
                 "search_queries": [],
@@ -98,10 +97,8 @@ def paper_retrieval_node(state: ResearchState):
 
             print(f"[Paper Retrieval] Searching: {query}")
 
-            papers = retrieve_papers(
-                query=query,
-                max_results=1
-            )
+            #papers = retrieve_papers(query=query,max_results=1)
+            papers = asyncio.run(mcp_search_papers(query=query,max_results=1))
 
             print(f"[Paper Retrieval] Found {len(papers)} papers")
 
