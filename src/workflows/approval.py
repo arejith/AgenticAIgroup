@@ -2,6 +2,8 @@ from langgraph.types import interrupt
 from src.workflows.states import ResearchState
 from src.memory.memory import decide_shared_memory
 from src.observability import add_trace_metadata
+from src.workflows.routing import is_release_eligible
+
 
 def human_approval_node(state: ResearchState):
 
@@ -10,6 +12,23 @@ def human_approval_node(state: ResearchState):
             "approval_status": "failed",
             "error": state["error"]
         }
+    if not is_release_eligible(state):
+
+        add_trace_metadata({
+            "approval_type": "final_outline",
+            "decision": "blocked",
+            "reason": "release_not_eligible"
+        })
+
+        print("[Human Approval] Blocked by release policy")
+
+        return {
+            "approval_status": "failed",
+            "release_eligible": False,
+            "workflow_status": "failed",
+            "error": "Research outline is not eligible for approval"
+        }
+
 
     draft_outline = state.get("draft_outline", "")
 
