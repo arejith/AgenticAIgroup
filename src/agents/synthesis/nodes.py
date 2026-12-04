@@ -534,6 +534,7 @@ def draft_outline_node(state: ResearchState):
     if state.get("error"):
         return {
             "draft_outline": "",
+            "citation_sources": [],
             "error": state["error"]
         }
 
@@ -667,6 +668,7 @@ Rules:
 
         return {
             "draft_outline": draft_outline,
+            "citation_sources": citation_sources,
             "error": None
         }
 
@@ -674,6 +676,7 @@ Rules:
 
         return {
             "draft_outline": "",
+            "citation_sources": [],
             "error": (
                 f"Outline generation failed: "
                 f"{type(e).__name__}: {e}"
