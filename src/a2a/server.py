@@ -10,6 +10,7 @@ from a2a.server.events import EventQueue
 from a2a.server.apps import A2AStarletteApplication
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
+from src.observability import traceable_run,TraceContextMiddleware
 
 from a2a.types import Part, TextPart
 from a2a.utils import new_agent_text_message
@@ -18,6 +19,7 @@ from .agent_cards import research_card, synthesis_card
 
 from ..agents.research.workflow import research_app
 from ..agents.synthesis.workflow import synthesis_app
+
 
 def filter_output(result, agent_type):
 
@@ -50,12 +52,14 @@ def filter_output(result, agent_type):
         if key in result
     }
 
+
 class ResearchAgentExecutor(AgentExecutor):
 
     def __init__(self, workflow, agent_type):
         self.workflow = workflow
         self.agent_type = agent_type
 
+    @traceable_run("execute_agent[a2aServer]", "chain")
     async def execute(
         self,
         context: RequestContext,
@@ -156,8 +160,11 @@ def serve_a2a(agent_type):
         http_handler=handler
     )
 
+    app = server.build()
+    app = TraceContextMiddleware(app)
+
     uvicorn.run(
-        server.build(),
+        app,
         host="127.0.0.1",
         port=port
     )

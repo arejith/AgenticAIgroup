@@ -37,6 +37,7 @@ async def discover_agents():
 
     return agents
 
+
 def select_agent(agents, required_skill):
 
     for card in agents.values():

@@ -4,6 +4,7 @@ from uuid import uuid4
 import httpx
 
 from a2a.client import A2ACardResolver, A2AClient
+from src.observability import traceable_run,get_trace_headers
 
 from a2a.types import (
     MessageSendParams,
@@ -12,10 +13,12 @@ from a2a.types import (
     TaskState
 )
 
-
+@traceable_run("call_agent[a2aclient]", "chain")
 async def call_agent(agent_url, state):
 
-    async with httpx.AsyncClient(timeout=300.0) as http_client:
+    trace_headers = get_trace_headers()
+
+    async with httpx.AsyncClient(timeout=300.0,headers=trace_headers) as http_client:
 
         # Discover Agent Card
         resolver = A2ACardResolver(
