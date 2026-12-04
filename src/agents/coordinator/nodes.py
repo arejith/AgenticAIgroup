@@ -133,6 +133,7 @@ def delegate_synthesis_node(state: ResearchState):
         return {
             "synthesis_output": result["synthesis_output"],
             "draft_outline": result["draft_outline"],
+            "citation_sources": result["citation_sources"],
             "error": None
         }
 
@@ -140,5 +141,6 @@ def delegate_synthesis_node(state: ResearchState):
 
         return {
             "error": str(exc),
+            "citation_sources": [],
             "workflow_status": "failed"
         }

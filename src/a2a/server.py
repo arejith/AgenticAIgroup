@@ -40,6 +40,7 @@ def filter_output(result, agent_type):
         allowed_fields = [
             "synthesis_output",
             "draft_outline",
+            "citation_sources",
             "error"
         ]
 

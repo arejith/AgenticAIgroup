@@ -119,6 +119,7 @@ class ResearchState (TypedDict,total=False):
 
     # outline and citation generation
     draft_outline : str
+    citation_sources: list[dict]
 
     # human_approval
     approval_status: str
@@ -129,3 +130,14 @@ class ResearchState (TypedDict,total=False):
 
     # persistent storage
     saved_memory_id:str
+
+    # evaluations
+    deterministic_evaluation: dict[str, bool]
+    goal_assessment: dict
+
+    # symbolic checks
+    release_gate_decision: str
+    release_gate_checks: dict[str, bool]
+    release_gate_failed_rules: list[str]
+    
+    release_eligible: bool
