@@ -3,6 +3,7 @@ from uuid import uuid4
 from pprint import pprint
 
 from langgraph.types import Command
+from src.observability import traceable_run
 
 from .agents.coordinator.workflow import coordinator_app as app
 
@@ -53,17 +54,29 @@ def select_user():
 
             print(f"User validation failed: {e}")
 
-def handle_approval(payload, node_name):
+def handle_approval(payload, node_name, state):
 
     print("\n" + "=" * 60)
 
     if node_name == "shared_memory_approval":
 
         print("SHARED MEMORY APPROVAL")
-
         print("=" * 60)
 
-        pprint(payload)
+        memory_id = state.get("proposed_memory_id")
+        memory_content = state.get("proposed_memory_content")
+
+        if not memory_id or not memory_content:
+            raise RuntimeError(
+                "Shared memory proposal unavailable"
+            )
+
+        print(payload.get("message", ""))
+
+        print(f"\nMemory ID: {memory_id}")
+
+        print("\nProposed shared memory:")
+        pprint(memory_content)
 
         allowed_decisions = {
             "1": "approve",
@@ -73,15 +86,24 @@ def handle_approval(payload, node_name):
     elif node_name == "human_approval":
 
         print("FINAL OUTLINE APPROVAL")
-
         print("=" * 60)
 
-        print(
-            payload.get(
-                "draft_outline",
-                "Outline unavailable"
+        draft_outline = state.get("draft_outline")
+
+        if not draft_outline or not draft_outline.strip():
+            raise RuntimeError(
+                "Research outline unavailable"
             )
+
+        print(payload.get("message", ""))
+
+        print(
+            "\nResearch topic:",
+            state.get("research_topic", "")
         )
+
+        print("\nResearch outline:")
+        print(draft_outline)
 
         allowed_decisions = {
             "1": "approved",
@@ -91,7 +113,7 @@ def handle_approval(payload, node_name):
     else:
 
         raise ValueError(
-            f"Unknown approval node: {node_name}"
+            "Unknown approval node"
         )
 
     while True:
@@ -111,7 +133,7 @@ def handle_approval(payload, node_name):
 
         print("Invalid selection. Try again.")
 
-
+@traceable_run("coordinator_execution", run_type="chain")
 def execute_research(user_id, research_topic):
 
     validate_user(user_id)
@@ -181,7 +203,8 @@ def execute_research(user_id, research_topic):
 
         decision = handle_approval(
             payload,
-            node_name
+            node_name,
+            snapshot.values
         )
 
         # Resume the same workflow thread

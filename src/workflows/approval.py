@@ -1,7 +1,7 @@
 from langgraph.types import interrupt
 from src.workflows.states import ResearchState
 from src.memory.memory import decide_shared_memory
-
+from src.observability import add_trace_metadata
 
 def human_approval_node(state: ResearchState):
 
@@ -12,7 +12,6 @@ def human_approval_node(state: ResearchState):
         }
 
     draft_outline = state.get("draft_outline", "")
-    research_topic = state.get("research_topic", "")
 
     if not draft_outline.strip():
 
@@ -25,8 +24,6 @@ def human_approval_node(state: ResearchState):
 
     decision = interrupt({
         "approval_type": "final_outline",
-        "research_topic": research_topic,
-        "draft_outline": draft_outline,
         "message": (
             "Do you approve this research outline "
             "for saving to your private memory?"
@@ -55,8 +52,14 @@ def human_approval_node(state: ResearchState):
             "error": "Invalid approval decision"
         }
 
-    # 3. Record approval decision in workflow state
+    add_trace_metadata(
+        {
 
+        "approval_type": "final_outline",
+           "decision": decision,
+            "actor": "human"
+        }
+    )
     print(f"[Human Approval] Final outline: {decision}")
 
     return {
@@ -81,14 +84,14 @@ def shared_memory_approval_node(state: ResearchState):
         }
 
     decision = interrupt({
+        "approval_type": "shared_memory",
         "message": (
             "Do you approve sharing the following "
             "research evidence with authorized agents "
             "and other registered users?"
         ),
-        "memory_id": memory_id,
-        "content": memory_content,
-        "options": ["approve", "reject"]
+       # "content": memory_content,
+        "options": ["approve", "reject"]    
     })
 
     if decision not in ("approve", "reject"):
@@ -109,6 +112,12 @@ def shared_memory_approval_node(state: ResearchState):
             decision=approval_status
         )
 
+        add_trace_metadata({
+            "approval_type": "shared_memory",
+            "decision": approval_status,
+            "actor": "human",
+            "decision_applied": True
+        })
         print(
             f"[Shared Memory Approval] "
             f"Memory ID: {memory_id}"

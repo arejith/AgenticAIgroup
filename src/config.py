@@ -5,8 +5,14 @@ from src.workflows.states import (
     ResearchPlanSchema,ExtractionSchema,PaperEvaluationSchema
 )
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 
-load_dotenv()
+def load_environment():
+    env_path = Path(__file__).resolve().parent / ".env"
+    load_dotenv(env_path)
+
+load_environment()
 
 if not os.getenv("GOOGLE_API_KEY"):
     raise RuntimeError("GOOGLE_API_KEY not found in .env")

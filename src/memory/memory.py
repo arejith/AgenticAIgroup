@@ -2,6 +2,7 @@
 import sqlite3
 from uuid import uuid4
 from datetime import datetime, timezone
+from src.observability import traceable_run
 
 DB_PATH = "campus_memory.db"
 AUTHORIZED_AGENTS = { "research_agent","synthesis_agent" }
@@ -169,7 +170,7 @@ def validate_agent(agent_name):
 
     return True
 
-
+@traceable_run("private_memory_add", "tool")
 def add_memory(user_id:str,
                category: str,
                text: str,
@@ -221,7 +222,7 @@ def add_memory(user_id:str,
         )
     )
     return memory_id
-
+@traceable_run("private_memory_get", "tool")
 def get_memory(user_id:str,
                agent_name: str = "research_agent",
                target_user_id : str | None = None):
@@ -249,7 +250,7 @@ def get_memory(user_id:str,
 
         memories = [dict(row) for row in cursor.fetchall()]
     return memories
-
+@traceable_run("private_memory_update", "tool")
 def update_memory(user_id: str,
                   category: str,
                   new_text: str,
@@ -337,6 +338,7 @@ def update_memory(user_id: str,
 
     return new_memory_id
 
+@traceable_run("shared_memory_propose", "tool")
 def propose_shared_memory(
         user_id: str,
         category: str,
@@ -404,6 +406,7 @@ def propose_shared_memory(
         )
     return memory_id
 
+@traceable_run("shared_memory_decide", "tool")
 def decide_shared_memory(
         user_id: str,
         memory_id: str,
@@ -491,6 +494,7 @@ def decide_shared_memory(
 
     return new_status
 
+@traceable_run("shared_memory_owner_read", "tool")
 def get_owned_shared_memories(user_id: str):
 
     validate_user(user_id)
@@ -515,7 +519,7 @@ def get_owned_shared_memories(user_id: str):
 
     return memories
 
-
+@traceable_run("shared_memory_get", "tool")
 def get_shared_memories(
     user_id: str,
     agent_name: str = "research_agent"
@@ -542,6 +546,7 @@ def get_shared_memories(
 
     return memories
 
+@traceable_run("shared_memory_revoke", "tool")
 def revoke_shared_memory(
         user_id:str,
         memory_id: str
@@ -583,6 +588,7 @@ def revoke_shared_memory(
         )
     return "revoked"
 
+@traceable_run("shared_memory_correct", "tool")
 def correct_shared_memory(
         user_id: str,
         memory_id : str,
@@ -671,6 +677,7 @@ def correct_shared_memory(
         )
     return new_memory_id
 
+@traceable_run("shared_memory_stale", "tool")
 def mark_shared_memory_stale(
         user_id: str,
         memory_id :str
@@ -712,6 +719,7 @@ def mark_shared_memory_stale(
         )
     return "stale"
 
+@traceable_run("handoff_create", "tool")
 def record_handoff(
     task_id: str,
     from_agent: str,
@@ -761,6 +769,7 @@ def record_handoff(
 
     return handoff_id
 
+@traceable_run("handoff_status_update", "tool")
 def update_handoff_status(
     handoff_id: str,
     agent_name: str,
