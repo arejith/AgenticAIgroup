@@ -2,6 +2,9 @@
 
 ITS 58100 group project: a command-line, multi-agent application that retrieves academic papers, extracts evidence, synthesizes literature and prepares a research outline for human approval. It uses LangGraph, Gemini, A2A, MCP, SQLite and LangSmith.
 
+**Author Name ** : Ajaykumar Rejith
+
+
 ## Setup
 
 From the repository root, using Python 3.11:
