@@ -1,5 +1,6 @@
 from langgraph.graph import START,END, StateGraph
 from src.workflows.states import ResearchState
+from pathlib import Path
 from .nodes import (
     retrieve_memory_node,
     shared_evidence_evaluation_node,
@@ -87,3 +88,6 @@ builder.add_conditional_edges(
 builder.add_edge("draft_outline", END)
 
 synthesis_app = builder.compile()
+
+if __name__ == "__main__":
+    synthesis_app.get_graph().draw_mermaid_png(output_file_path=str(Path(__file__).resolve().parent / "synthesis_graph.png"))

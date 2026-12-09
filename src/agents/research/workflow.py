@@ -1,5 +1,6 @@
 from langgraph.graph import START, END, StateGraph
 from src.workflows.states import ResearchState
+from pathlib import Path
 
 from .nodes import (
     research_planning_node,
@@ -94,3 +95,5 @@ builder.add_edge(
 )
 
 research_app = builder.compile()
+if __name__ == "__main__":
+    research_app.get_graph().draw_mermaid_png(output_file_path=str(Path(__file__).resolve().parent / "research_graph.png"))
