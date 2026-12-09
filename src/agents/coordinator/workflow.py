@@ -1,7 +1,7 @@
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import InMemorySaver
-
-from ...workflows.states import ResearchState
+from pathlib import Path
+from src.workflows.states import ResearchState
 
 from .nodes import (
     delegate_research_node,
@@ -56,10 +56,6 @@ def goal_evaluation_node(state: ResearchState):
 builder = StateGraph(ResearchState)
 
 
-# ==========================================
-# COORDINATOR NODES
-# ==========================================
-
 builder.add_node(
     "delegate_research",
     delegate_research_node
@@ -111,10 +107,6 @@ builder.add_node(
     save_outline_node
 )
 
-
-# ==========================================
-# COORDINATOR EDGES
-# ==========================================
 
 builder.add_edge(
     START,
@@ -211,12 +203,11 @@ builder.add_edge(
 )
 
 
-# ==========================================
-# CHECKPOINTING AND COMPILATION
-# ==========================================
-
 checkpointer = InMemorySaver()
 
 coordinator_app = builder.compile(
     checkpointer=checkpointer
 )
+
+if __name__ =="__main__":
+    coordinator_app.get_graph().draw_mermaid_png(output_file_path=str(Path(__file__).resolve().parent / "coordinator_graph.png"))
