@@ -54,6 +54,84 @@ def select_user():
 
             print(f"User validation failed: {e}")
 
+def display_fact_check_report(report):
+
+    if not isinstance(report, dict) or not report:
+        return
+
+    print("\n" + "=" * 60)
+    print("CLAIM-LEVEL FACT-CHECKING REPORT")
+    print("=" * 60)
+
+    print("Total claims:", report.get("total_claims", 0))
+    print("Supported:", report.get("supported", 0))
+    print("Contradicted:", report.get("contradicted", 0))
+    print("Unverifiable:", report.get("unverifiable", 0))
+
+    print(
+        "Coverage complete:",
+        report.get("coverage_complete", False)
+    )
+
+    print(
+        "Decision:",
+        "PASSED" if report.get("pass") is True else "FAILED"
+    )
+
+    for index, claim in enumerate(
+        report.get("claims", []),
+        start=1
+    ):
+
+        print("\n" + "-" * 60)
+        print(f"CLAIM {index}")
+        print("-" * 60)
+
+        print("Claim:", claim.get("claim"))
+
+        print("\nExcerpt returned from draft outline:")
+        print(claim.get("outline_excerpt", "Unavailable"))
+
+        print("\nVerdict:", claim.get("verdict"))
+        print("Reason:", claim.get("reason"))
+
+        sources = claim.get("sources", [])
+
+        if not sources:
+
+            print("No supporting source available.")
+            continue
+
+        for source_index, source in enumerate(
+            sources,
+            start=1
+        ):
+
+            print(f"\nSource {source_index}:")
+
+            print("Paper:", source.get("title"))
+            print("Paper ID:", source.get("paper_id"))
+            print("URL:", source.get("source_url"))
+
+            page = source.get("page_number")
+
+            if page is not None:
+
+                print("PDF page:", page)
+
+            elif source.get("evidence_source") == "abstract_only":
+
+                print("Location: Abstract")
+
+            else:
+
+                print("Location: Unavailable")
+
+            print("\nOriginal source passage:")
+            print(source.get("supporting_quote", ""))
+
+    print("\n" + "=" * 60)
+
 def handle_approval(payload, node_name, state):
 
     print("\n" + "=" * 60)
@@ -104,6 +182,9 @@ def handle_approval(payload, node_name, state):
 
         print("\nResearch outline:")
         print(draft_outline)
+        display_fact_check_report(
+    state.get("fact_check_report")
+)
 
         allowed_decisions = {
             "1": "approved",
@@ -228,6 +309,16 @@ def display_result(result):
         print("Status: FAILED")
         print(f"Error: {result['error']}")
 
+        if result.get("draft_outline"):
+
+            print("\n========== RESEARCH OUTLINE ==========")
+
+            print(result["draft_outline"])
+
+        display_fact_check_report(
+            result.get("fact_check_report")
+        )
+
         return
 
     print(
@@ -273,6 +364,141 @@ def display_result(result):
     print(
         "Final approval:",
         result.get("approval_status")
+    )
+
+    print("\n========== EVALUATION SUMMARY ==========")
+
+    deterministic = result.get("deterministic_evaluation") or {}
+    fact_check = result.get("fact_check_report") or {}
+    assessment = result.get("goal_assessment") or {}
+
+    print(
+        "Deterministic evaluation:",
+        deterministic.get("pass", "NOT RUN")
+    )
+
+    print(
+        "Symbolic release gate:",
+        result.get("release_gate_decision", "NOT RUN")
+    )
+
+    print(
+        "Fact checking:",
+        fact_check.get("pass", "NOT RUN")
+    )
+
+    print(
+        "LLM goal evaluation:",
+        assessment.get("goal_met", "NOT RUN")
+    )
+
+    if result.get("saved_memory_id"):
+
+        print("\nStatus: COMPLETED")
+
+        print(
+            "Saved memory ID:",
+            result["saved_memory_id"]
+        )
+
+    elif result.get("approval_status") == "rejected":
+
+        print("\nStatus: OUTLINE REJECTED")
+        print("The outline was not saved.")
+
+    elif not result.get("retrieved_papers"):
+
+        print("\nStatus: NO MATCHING PAPERS")
+
+    elif not result.get("selected_papers"):
+
+        print("\nStatus: NO RELEVANT PAPERS")
+
+    else:
+
+        print("\nStatus: WORKFLOW ENDED")
+
+    if result.get("synthesis_output"):
+
+        print("\n========== LITERATURE SYNTHESIS ==========")
+
+        print(result["synthesis_output"])
+
+    if result.get("draft_outline"):
+
+        print("\n========== RESEARCH OUTLINE ==========")
+
+        print(result["draft_outline"])
+
+    print(
+        "Research topic:",
+        result.get("research_topic")
+    )
+
+    print(
+        "Retrieved papers:",
+        len(result.get("retrieved_papers", []))
+    )
+
+    print(
+        "Selected papers:",
+        len(result.get("selected_papers", []))
+    )
+
+    print(
+        "Extracted papers:",
+        len(result.get("extracted_papers", []))
+    )
+
+    print(
+        "Shared memory records retrieved:",
+        len(result.get("shared_memories", []))
+    )
+
+    print(
+        "Relevant shared papers:",
+        len(result.get("relevant_shared_papers", []))
+    )
+
+    print(
+        "Sharing approval:",
+        result.get("sharing_approval_status")
+    )
+
+    print(
+        "Handoff ID:",
+        result.get("handoff_id")
+    )
+
+    print(
+        "Final approval:",
+        result.get("approval_status")
+    )
+
+    print("\n========== EVALUATION SUMMARY ==========")
+
+    deterministic = result.get("deterministic_evaluation") or {}
+    fact_check = result.get("fact_check_report") or {}
+    assessment = result.get("goal_assessment") or {}
+
+    print(
+        "Deterministic evaluation:",
+        deterministic.get("pass", "NOT RUN")
+    )
+
+    print(
+        "Symbolic release gate:",
+        result.get("release_gate_decision", "NOT RUN")
+    )
+
+    print(
+        "Fact checking:",
+        fact_check.get("pass", "NOT RUN")
+    )
+
+    print(
+        "LLM goal evaluation:",
+        assessment.get("goal_met", "NOT RUN")
     )
 
     if result.get("saved_memory_id"):

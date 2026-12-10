@@ -1,6 +1,7 @@
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import InMemorySaver
 from pathlib import Path
+
 from src.workflows.states import ResearchState
 
 from .nodes import (
@@ -22,7 +23,13 @@ from src.workflows.persistence import save_outline_node
 from src.workflows.routing import (
     route_after_node,
     route_after_sharing_approval,
-    route_after_approval
+    route_after_approval,
+    route_after_goal_evaluation
+)
+
+from src.workflows.fact_checking import (
+    fact_checking_node,
+    revise_outline_node
 )
 
 from src.config import llm
@@ -36,14 +43,6 @@ from src.workflows.release_gate import (
     symbolic_release_gate_node
 )
 
-from src.workflows.routing import (
-    route_after_node,
-    route_after_sharing_approval,
-    route_after_approval,
-    route_after_goal_evaluation
-)
-
-
 
 def goal_evaluation_node(state: ResearchState):
 
@@ -51,6 +50,36 @@ def goal_evaluation_node(state: ResearchState):
         state,
         llm
     )
+
+
+def claim_verification_node(state: ResearchState):
+
+    return fact_checking_node(
+        state,
+        llm
+    )
+
+
+# NEW: Outline revision wrapper
+def outline_revision_node(state: ResearchState):
+
+    return revise_outline_node(
+        state,
+        llm
+    )
+
+
+# NEW: Conditional routing for replanning
+def route_after_fact_checking(state: ResearchState):
+
+    if (
+        state.get("error") == "Fact-checking failed"
+        and state.get("revision_count", 0) < 1
+    ):
+
+        return "revise"
+
+    return route_after_node(state)
 
 
 builder = StateGraph(ResearchState)
@@ -96,7 +125,6 @@ builder.add_node(
     goal_evaluation_node
 )
 
-
 builder.add_node(
     "human_approval",
     human_approval_node
@@ -105,6 +133,17 @@ builder.add_node(
 builder.add_node(
     "save_outline",
     save_outline_node
+)
+
+builder.add_node(
+    "fact_checking",
+    claim_verification_node
+)
+
+# NEW: Register revision node
+builder.add_node(
+    "revise_outline",
+    outline_revision_node
 )
 
 
@@ -158,7 +197,6 @@ builder.add_conditional_edges(
     }
 )
 
-
 builder.add_conditional_edges(
     "deterministic_evaluation",
     route_after_node,
@@ -168,16 +206,35 @@ builder.add_conditional_edges(
     }
 )
 
-
 builder.add_conditional_edges(
     "symbolic_release_gate",
     route_after_node,
     {
-        "continue": "llm_goal_evaluation",
+        "continue": "fact_checking",
         "end": END
     }
 )
 
+# MODIFIED: Fact-checking can trigger replanning
+builder.add_conditional_edges(
+    "fact_checking",
+    route_after_fact_checking,
+    {
+        "continue": "llm_goal_evaluation",
+        "revise": "revise_outline",
+        "end": END
+    }
+)
+
+# NEW: Reevaluate the revised outline
+builder.add_conditional_edges(
+    "revise_outline",
+    route_after_node,
+    {
+        "continue": "deterministic_evaluation",
+        "end": END
+    }
+)
 
 builder.add_conditional_edges(
     "llm_goal_evaluation",
@@ -209,5 +266,12 @@ coordinator_app = builder.compile(
     checkpointer=checkpointer
 )
 
-if __name__ =="__main__":
-    coordinator_app.get_graph().draw_mermaid_png(output_file_path=str(Path(__file__).resolve().parent / "coordinator_graph.png"))
+
+if __name__ == "__main__":
+
+    coordinator_app.get_graph().draw_mermaid_png(
+        output_file_path=str(
+            Path(__file__).resolve().parent
+            / "coordinator_graph.png"
+        )
+    )

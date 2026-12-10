@@ -3,7 +3,6 @@ from .states import ResearchState
 from src.memory.memory import validate_user
 from src.memory.artifacts import save_research_artifact
 from src.workflows.routing import is_release_eligible
-from src.observability import add_trace_metadata
 from src.observability import add_trace_metadata,trace_failure
 
 def save_outline_node(state: ResearchState):

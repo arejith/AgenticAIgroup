@@ -81,24 +81,48 @@ def route_after_handoff_finalization(state: ResearchState):
 
     return "continue"
 
-def route_after_goal_evaluation(state: ResearchState):
 
-    if state.get("error"):
-        return "end"
 
-    if state.get("release_eligible") is not True:
-        return "end"
+def fact_check_passed(state: ResearchState) -> bool:
 
-    if state.get("deterministic_evaluation", {}).get("pass") is not True:
-        return "end"
+    report = state.get("fact_check_report")
 
-    if state.get("release_gate_decision") != "APPROVED":
-        return "end"
+    if not isinstance(report, dict):
+        return False
 
-    if state.get("goal_assessment", {}).get("goal_met") is not True:
-        return "end"
+    if report.get("pass") is not True:
+        return False
 
-    return "continue"
+    if report.get("coverage_complete") is not True:
+        return False
+
+    claims = report.get("claims")
+
+    if not isinstance(claims, list) or not claims:
+        return False
+
+    if not all(
+        isinstance(claim, dict)
+        and claim.get("verdict") == "SUPPORTED"
+        and isinstance(claim.get("sources"), list)
+        and bool(claim["sources"])
+        for claim in claims
+    ):
+        return False
+
+    if report.get("total_claims") != len(claims):
+        return False
+
+    if report.get("supported") != len(claims):
+        return False
+
+    if report.get("contradicted") != 0:
+        return False
+
+    if report.get("unverifiable") != 0:
+        return False
+
+    return True
 
 def is_release_eligible(state: ResearchState) -> bool:
 
@@ -128,6 +152,9 @@ def is_release_eligible(state: ResearchState) -> bool:
         return False
 
     if state.get("release_gate_failed_rules") != []:
+        return False
+
+    if not fact_check_passed(state):
         return False
 
     assessment = state.get("goal_assessment")

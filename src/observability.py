@@ -2,6 +2,7 @@ import os
 import atexit
 from langsmith import Client, traceable, get_current_run_tree,tracing_context
 from src.config import load_environment
+load_environment()
 
 class TraceContextMiddleware:
 

@@ -7,6 +7,7 @@ from pydantic import BaseModel, StrictBool
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from src.observability import add_trace_metadata,trace_failure
+from src.workflows.routing import fact_check_passed
 
 
 def non_empty_text(value):
@@ -259,7 +260,9 @@ def llm_goal_evaluation_node(state: ResearchState, llm):
         not isinstance(deterministic, dict)
         or deterministic.get("pass") is not True
         or state.get("release_gate_decision") != "APPROVED"
+        or not fact_check_passed(state)
         or state.get("error")
+        
     ):
 
         trace_failure("EvaluationPrerequisitesFailed")

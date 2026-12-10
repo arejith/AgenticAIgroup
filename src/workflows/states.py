@@ -30,6 +30,26 @@ class PaperEvaluationSchema(BaseModel):
         )
     )
 
+class SupportingEvidence(BaseModel):
+    fact: str = Field(
+        min_length=1,
+        description= " A factual claim supported by the research paper"
+    )
+
+    supporting_quote : str = Field(
+        min_length= 1,
+        description= "Exact supporting fact copied from the given paper or abstact"
+    )
+
+    page_number : int | None = Field(
+        ge = 1,
+        description=(
+            "PDF page number from the supplied page markers. "
+            "Use None when the evidence comes from the abstract"
+        )
+
+    )
+
 class ExtractionSchema(BaseModel):
     title: str | None = Field(
         default = None,
@@ -69,6 +89,15 @@ class ExtractionSchema(BaseModel):
     findings : list[str] = Field(
         default_factory = list,
         description = "Explicit findings from the paper"
+    )
+
+    supporting_evidence : list[SupportingEvidence] = Field(
+        default_factory= list,
+        description= (
+            "Factual claims from the paper with exact "
+        "supporting quotations and PDF page numbers. "
+        "Do not invent quotations or page numbers."
+        )
     )
 
     limitations : list [str] = Field(
@@ -134,6 +163,8 @@ class ResearchState (TypedDict,total=False):
     # evaluations
     deterministic_evaluation: dict[str, bool]
     goal_assessment: dict
+    fact_check_report : dict
+    
 
     # symbolic checks
     release_gate_decision: str
@@ -141,3 +172,5 @@ class ResearchState (TypedDict,total=False):
     release_gate_failed_rules: list[str]
     
     release_eligible: bool
+
+    revision_count: int
